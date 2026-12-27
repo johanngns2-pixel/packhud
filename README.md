@@ -1,6 +1,7 @@
 # Pack Ordner (Fabric, Minecraft 1.21.11)
 
 ## Bedienung
+- Über **Mod Menu**: Pack Ordner auswählen und auf das Zahnrad klicken
 - Eigenes GUI: Taste **O** (änderbar) oder Button **Pack Ordner** im Haupt-/Pausenmenü
 - Links Ordner anlegen und wählen, rechts Packs anhaken und mit ▲▼ sortieren (oben = höchste Priorität)
 - **Ausrüsten** oder Taste **1-9** aktiviert den Ordner
