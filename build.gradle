@@ -3,7 +3,7 @@ plugins {
 }
 
 version = '1.0.0'
-group = 'de.packordner'
+group = 'de.packvault'
 
 repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }

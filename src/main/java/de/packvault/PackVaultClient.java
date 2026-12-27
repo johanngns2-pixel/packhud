@@ -1,4 +1,4 @@
-package de.packordner;
+package de.packvault;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
@@ -13,25 +13,25 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-public class PackOrdnerClient implements ClientModInitializer {
+public class PackVaultClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeyMapping.Category category = KeyMapping.Category.register(
-                Identifier.fromNamespaceAndPath("packordner", "main"));
+                Identifier.fromNamespaceAndPath("packvault", "main"));
         KeyMapping open = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.packordner.open", InputConstants.Type.KEYSYM, InputConstants.KEY_O, category));
+                "key.packvault.open", InputConstants.Type.KEYSYM, InputConstants.KEY_O, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (open.consumeClick()) {
-                if (client.screen == null) client.setScreen(new PackHudScreen(null));
+                if (client.screen == null) client.setScreen(new PackVaultScreen(null));
             }
         });
 
-        // Eigener Button oben links im Hauptmenue und im Pausenmenue
+        // Own button in the top left of the title and pause menu
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof TitleScreen || screen instanceof PauseScreen) {
-                Screens.getButtons(screen).add(Button.builder(Component.literal("Pack Ordner"),
-                                b -> client.setScreen(new PackHudScreen(screen)))
+                Screens.getButtons(screen).add(Button.builder(Component.literal("Pack Vault"),
+                                b -> client.setScreen(new PackVaultScreen(screen)))
                         .bounds(4, 4, 80, 20).build());
             }
         });

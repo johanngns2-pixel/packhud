@@ -1,4 +1,4 @@
-package de.packordner;
+package de.packvault;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -14,8 +14,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Eigenes GUI: links die Ordner, rechts die Packs des gewaehlten Ordners. */
-public class PackHudScreen extends Screen {
+/** Own GUI: folders on the left, packs of the selected folder on the right. */
+public class PackVaultScreen extends Screen {
     private static final int ROW = 22;
 
     private final Screen parent;
@@ -25,8 +25,8 @@ public class PackHudScreen extends Screen {
     private int packPage;
     private int left, leftW, right, rightW;
 
-    public PackHudScreen(Screen parent) {
-        super(Component.literal("Pack Ordner"));
+    public PackVaultScreen(Screen parent) {
+        super(Component.literal("Pack Vault"));
         this.parent = parent;
     }
 
@@ -45,7 +45,7 @@ public class PackHudScreen extends Screen {
         int rows = Math.max(1, (height - top - 84) / ROW);
         int navY = top + rows * ROW;
 
-        // Linke Spalte: Ordner
+        // Left column: folders
         int folderPages = pages(folders.size(), rows);
         folderPage = Math.min(folderPage, folderPages - 1);
         for (int i = folderPage * rows; i < Math.min(folders.size(), (folderPage + 1) * rows); i++) {
@@ -63,12 +63,12 @@ public class PackHudScreen extends Screen {
             small(">", left + leftW - 24, navY, 20, () -> folderPage = Math.min(folderPages - 1, folderPage + 1));
         }
 
-        // Rechte Spalte: Packs
+        // Right column: packs
         if (current != null) {
             PackRepository repo = minecraft.getResourcePackRepository();
             repo.reload();
 
-            // Erst die Packs im Ordner (nach Prioritaet), danach alle anderen
+            // Packs in the folder first (by priority), then all others
             List<String> ids = new ArrayList<>(current.packs);
             for (Pack p : repo.getAvailablePacks()) {
                 if (p.getId().startsWith("file/") && !ids.contains(p.getId())) ids.add(p.getId());
@@ -80,7 +80,7 @@ public class PackHudScreen extends Screen {
             for (String id : ids.subList(packPage * rows, Math.min(ids.size(), (packPage + 1) * rows))) {
                 int pos = current.packs.indexOf(id);
                 String name = id.substring("file/".length());
-                if (!repo.getAvailableIds().contains(id)) name += " (fehlt)";
+                if (!repo.getAvailableIds().contains(id)) name += " (missing)";
                 String label = (pos >= 0 ? "§a[x] " : "[ ] ") + name;
                 Folders.Folder folder = current;
                 addRenderableWidget(Button.builder(Component.literal(fit(label, rightW - 62)), b -> {
@@ -109,10 +109,10 @@ public class PackHudScreen extends Screen {
             }
         }
 
-        // Unten: neuer Ordner, loeschen, ausruesten
+        // Bottom: new folder, delete, equip
         int y1 = height - 52;
-        nameBox = new EditBox(font, left + 4, y1, leftW - 34, 20, Component.literal("Ordnername"));
-        nameBox.setHint(Component.literal("z.B. Cart"));
+        nameBox = new EditBox(font, left + 4, y1, leftW - 34, 20, Component.literal("Folder name"));
+        nameBox.setHint(Component.literal("e.g. Cart"));
         addRenderableWidget(nameBox);
         addRenderableWidget(Button.builder(Component.literal("+"), b -> {
             String name = nameBox.getValue().trim();
@@ -123,16 +123,16 @@ public class PackHudScreen extends Screen {
             changed();
         }).bounds(left + leftW - 26, y1, 22, 20).build());
 
-        Button equip = Button.builder(Component.literal("§aAusrüsten"), b -> equip(current))
+        Button equip = Button.builder(Component.literal("§aEquip"), b -> equip(current))
                 .bounds(right + 4, y1, rightW - 76, 20).build();
-        Button delete = Button.builder(Component.literal("§cLöschen"), b -> confirmDelete())
+        Button delete = Button.builder(Component.literal("§cDelete"), b -> confirmDelete())
                 .bounds(right + rightW - 68, y1, 64, 20).build();
         equip.active = current != null;
         delete.active = current != null;
         addRenderableWidget(equip);
         addRenderableWidget(delete);
 
-        addRenderableWidget(Button.builder(Component.literal("Fertig"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
                 .bounds(width / 2 - 75, height - 26, 150, 20).build());
     }
 
@@ -164,7 +164,7 @@ public class PackHudScreen extends Screen {
                 Folders.save();
             }
             minecraft.setScreen(this);
-        }, Component.literal("Ordner löschen?"), Component.literal(folder.name)));
+        }, Component.literal("Delete folder?"), Component.literal(folder.name)));
     }
 
     private void equip(Folders.Folder folder) {
@@ -174,7 +174,7 @@ public class PackHudScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int index = event.key() - 49; // GLFW: Taste "1" = 49
+        int index = event.key() - 49; // GLFW: key "1" = 49
         if (!nameBox.isFocused() && index >= 0 && index < 9 && index < Folders.all().size()) {
             equip(Folders.all().get(index));
             return true;
@@ -195,8 +195,8 @@ public class PackHudScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
         g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFFFF);
-        g.drawCenteredString(font, "Ordner", left + leftW / 2, 30, 0xFFAAAAAA);
-        g.drawCenteredString(font, current == null ? "Erst einen Ordner anlegen" : fit("Packs in " + current.name, rightW - 8),
+        g.drawCenteredString(font, "Folders", left + leftW / 2, 30, 0xFFAAAAAA);
+        g.drawCenteredString(font, current == null ? "Create a folder first" : fit("Packs in " + current.name, rightW - 8),
                 right + rightW / 2, 30, 0xFFAAAAAA);
     }
 

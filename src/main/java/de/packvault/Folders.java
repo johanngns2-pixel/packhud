@@ -1,4 +1,4 @@
-package de.packordner;
+package de.packvault;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -13,28 +13,31 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Speichert die Ordner in config/packordner.json und ruestet sie aus. */
+/** Stores the folders in config/packvault.json and equips them. */
 public final class Folders {
     public static final class Folder {
         public String name;
-        /** Oberstes Pack = hoechste Prioritaet, wie im Vanilla-Menue. */
+        /** Top pack = highest priority, like in the vanilla menu. */
         public List<String> packs = new ArrayList<>();
         public Folder(String name) { this.name = name; }
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("packordner.json");
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("packvault.json");
     private static List<Folder> folders;
 
     public static List<Folder> all() {
         if (folders == null) {
+            // Take over folders saved by the old mod name
+            Path old = FILE.resolveSibling("packordner.json");
             try {
+                if (!Files.exists(FILE) && Files.exists(old)) Files.copy(old, FILE);
                 if (Files.exists(FILE)) {
                     folders = GSON.fromJson(Files.readString(FILE), new TypeToken<List<Folder>>() {}.getType());
                 }
             } catch (IOException | RuntimeException e) {
-                // Kaputte Datei sichern statt ueberschreiben
-                try { Files.move(FILE, FILE.resolveSibling("packordner.json.broken")); } catch (IOException ignored) {}
+                // Back up a broken file instead of overwriting it
+                try { Files.move(FILE, FILE.resolveSibling("packvault.json.broken")); } catch (IOException ignored) {}
             }
             if (folders == null) folders = new ArrayList<>();
         }
@@ -45,11 +48,11 @@ public final class Folders {
         try {
             Files.writeString(FILE, GSON.toJson(all()));
         } catch (IOException e) {
-            System.err.println("[Pack Ordner] Speichern fehlgeschlagen: " + e);
+            System.err.println("[Pack Vault] Saving failed: " + e);
         }
     }
 
-    /** Ersetzt alle eigenen Packs durch die aus dem Ordner. Vanilla-, Mod- und Server-Packs bleiben. */
+    /** Replaces all custom packs with the folder's packs. Vanilla, mod and server packs stay. */
     public static int equip(Folder folder) {
         Minecraft mc = Minecraft.getInstance();
         PackRepository repo = mc.getResourcePackRepository();
@@ -60,14 +63,14 @@ public final class Folders {
             if (!id.startsWith("file/")) selected.add(id);
         }
         int missing = 0;
-        // Minecraft: spaeter in der Liste = hoehere Prioritaet, deshalb rueckwaerts
+        // Minecraft: later in the list = higher priority, so iterate backwards
         for (int i = folder.packs.size() - 1; i >= 0; i--) {
             String id = folder.packs.get(i);
             if (repo.getAvailableIds().contains(id)) selected.add(id);
             else missing++;
         }
         repo.setSelected(selected);
-        mc.options.updateResourcePacks(repo); // speichert und laedt neu, falls sich etwas geaendert hat
+        mc.options.updateResourcePacks(repo); // saves and reloads if something changed
         return missing;
     }
 }

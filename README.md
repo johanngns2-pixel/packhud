@@ -1,16 +1,15 @@
-# Pack Ordner (Fabric, Minecraft 1.21.11)
+# Pack Vault (Fabric, Minecraft 1.21.11)
 
-## Bedienung
-- Über **Mod Menu**: Pack Ordner auswählen und auf das Zahnrad klicken
-- Eigenes GUI: Taste **O** (änderbar) oder Button **Pack Ordner** im Haupt-/Pausenmenü
-- Links Ordner anlegen und wählen, rechts Packs anhaken und mit ▲▼ sortieren (oben = höchste Priorität)
-- **Ausrüsten** oder Taste **1-9** aktiviert den Ordner
-- Gespeichert in `config/packordner.json`
+Sort your texture packs into folders and equip a whole folder at once, for example one folder per PvP gamemode (Cart, Mace, Crystal).
 
-Die Ordner sind virtuell: Deine Dateien im `resourcepacks`-Ordner werden nicht verschoben.
+## Usage
+- Open it with **O** (rebindable), the **Pack Vault** button in the title/pause menu, or through **Mod Menu**
+- Left: create and select folders. Right: tick packs and sort them with ▲▼ (top = highest priority)
+- **Equip** or keys **1-9** activate a folder
+- Saved in `config/packvault.json`
 
-## Jar bauen
-Tab **Actions** öffnen, auf den Lauf "Build" warten, unten **pack-ordner-jar** herunterladen.
-Die Jar ohne `-sources` in `mods` legen (Fabric API nötig).
+Folders are virtual: the files in your `resourcepacks` folder are not moved.
 
-Lokal mit Java 21 und Gradle 9.2.1: `gradle build`
+## Get the jar
+Open the **Actions** tab, pick the latest "Build" run and download **pack-vault-jar**.
+Put the jar without `-sources` into `mods` (Fabric API required).

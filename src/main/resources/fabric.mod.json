@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "id": "packordner",
+  "id": "packvault",
   "version": "1.0.0",
-  "name": "Pack Ordner",
-  "description": "Texturepacks in Ordner sortieren und einen ganzen Ordner mit einem Klick ausrüsten.",
+  "name": "Pack Vault",
+  "description": "Sort texture packs into folders and equip a whole folder with one click.",
   "environment": "client",
   "entrypoints": {
-    "client": ["de.packordner.PackOrdnerClient"],
-    "modmenu": ["de.packordner.ModMenuIntegration"]
+    "client": ["de.packvault.PackVaultClient"],
+    "modmenu": ["de.packvault.ModMenuIntegration"]
   },
   "depends": {
     "fabricloader": ">=0.18.1",
