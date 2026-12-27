@@ -5,4 +5,4 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'pack-vault'
+rootProject.name = 'resourcepack-organizer'

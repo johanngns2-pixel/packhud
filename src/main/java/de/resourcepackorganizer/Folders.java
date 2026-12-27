@@ -1,4 +1,4 @@
-package de.packvault;
+package de.resourcepackorganizer;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Stores the folders in config/packvault.json and equips them. */
+/** Stores the folders in config/resourcepackorganizer.json and equips them. */
 public final class Folders {
     public static final class Folder {
         public String name;
@@ -23,7 +23,7 @@ public final class Folders {
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("packvault.json");
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("resourcepackorganizer.json");
     private static List<Folder> folders;
 
     public static List<Folder> all() {
@@ -37,7 +37,7 @@ public final class Folders {
                 }
             } catch (IOException | RuntimeException e) {
                 // Back up a broken file instead of overwriting it
-                try { Files.move(FILE, FILE.resolveSibling("packvault.json.broken")); } catch (IOException ignored) {}
+                try { Files.move(FILE, FILE.resolveSibling("resourcepackorganizer.json.broken")); } catch (IOException ignored) {}
             }
             if (folders == null) folders = new ArrayList<>();
         }
@@ -48,7 +48,7 @@ public final class Folders {
         try {
             Files.writeString(FILE, GSON.toJson(all()));
         } catch (IOException e) {
-            System.err.println("[Pack Vault] Saving failed: " + e);
+            System.err.println("[ResourcePackOrganizer] Saving failed: " + e);
         }
     }
 

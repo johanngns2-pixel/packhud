@@ -1,4 +1,4 @@
-package de.packvault;
+package de.resourcepackorganizer;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -15,7 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 /** Own GUI: folders on the left, packs of the selected folder on the right. */
-public class PackVaultScreen extends Screen {
+public class ResourcePackOrganizerScreen extends Screen {
     private static final int ROW = 22;
 
     private final Screen parent;
@@ -25,8 +25,8 @@ public class PackVaultScreen extends Screen {
     private int packPage;
     private int left, leftW, right, rightW;
 
-    public PackVaultScreen(Screen parent) {
-        super(Component.literal("Pack Vault"));
+    public ResourcePackOrganizerScreen(Screen parent) {
+        super(Component.literal("ResourcePackOrganizer"));
         this.parent = parent;
     }
 

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "id": "packvault",
+  "id": "resourcepackorganizer",
   "version": "1.0.0",
-  "name": "Pack Vault",
+  "name": "ResourcePackOrganizer",
   "description": "Sort texture packs into folders and equip a whole folder with one click.",
   "environment": "client",
   "entrypoints": {
-    "client": ["de.packvault.PackVaultClient"],
-    "modmenu": ["de.packvault.ModMenuIntegration"]
+    "client": ["de.resourcepackorganizer.ResourcePackOrganizerClient"],
+    "modmenu": ["de.resourcepackorganizer.ModMenuIntegration"]
   },
   "depends": {
     "fabricloader": ">=0.18.1",
