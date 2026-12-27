@@ -12,6 +12,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.util.Util;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -87,6 +88,13 @@ public class ResourcePackOrganizerScreen extends Screen {
                 if (p.getId().startsWith("file/") && !ids.contains(p.getId())) ids.add(p.getId());
             }
 
+            // Opens the normal Minecraft resourcepacks folder; reopen or "Refresh" shows new packs
+            addRenderableWidget(Button.builder(Component.literal("Open folder"),
+                    b -> Util.getPlatform().openPath(minecraft.getResourcePackDirectory()))
+                    .bounds(right + 28, navY, (rightW - 56) / 2 - 2, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> rebuildWidgets())
+                    .bounds(right + 28 + (rightW - 56) / 2 + 2, navY, (rightW - 56) / 2 - 2, 20).build());
+
             int packPages = pages(ids.size(), rows);
             packPage = Math.min(packPage, packPages - 1);
             int y = top;
@@ -129,9 +137,14 @@ public class ResourcePackOrganizerScreen extends Screen {
         addRenderableWidget(nameBox);
         addRenderableWidget(Button.builder(Component.literal("+"), b -> {
             String name = nameBox.getValue().trim();
-            if (name.isEmpty()) return;
+            // Without a typed name the folder gets a number, so the button always does something
+            for (int n = folders.size() + 1; name.isEmpty(); n++) {
+                String candidate = "Folder " + n;
+                if (folders.stream().noneMatch(f -> f.name.equals(candidate))) name = candidate;
+            }
             current = new Folders.Folder(name);
             folders.add(current);
+            folderPage = Integer.MAX_VALUE; // jump to the page with the new folder
             packPage = 0;
             changed();
         }).bounds(left + leftW - 26, y1, 22, 20).build());
