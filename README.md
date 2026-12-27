@@ -3,11 +3,12 @@
 Sort your texture packs into folders and equip a whole folder at once, for example one folder per PvP gamemode (Cart, Mace, Crystal).
 
 ## Usage
-- Open it with **O** (rebindable), the **ResourcePackOrganizer** button in the title/pause menu, or through **Mod Menu**
+- Open it with **O**, the **ResourcePackOrganizer** button in the title/pause menu, or **Mod Menu**
 - Left: create and select folders. Right: tick packs and sort them with ▲▼ (top = highest priority)
+- Folders also show up at the top of **Available** in the vanilla resource pack menu: click to equip
 - **Equip** or the folder's own key activates a folder
-- Keybinds: click the button next to a folder, then press a key, middle or side mouse button (Esc = unbind)
-- **Open key** at the bottom rebinds the key that opens the menu (also listed in the vanilla controls)
+- Folder keys: click the key button, then press a key or mouse button. Esc, Backspace or right click = none
+- **Settings**: open key, menu buttons, folders in the pack menu, pack pictures, close after equip
 - Saved in `config/resourcepackorganizer.json`
 
 Folders are virtual: the files in your `resourcepacks` folder are not moved.

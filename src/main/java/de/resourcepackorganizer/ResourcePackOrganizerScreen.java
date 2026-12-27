@@ -1,7 +1,5 @@
 package de.resourcepackorganizer;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -16,7 +14,9 @@ import net.minecraft.util.Util;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Own GUI: folders on the left, packs of the selected folder on the right. */
 public class ResourcePackOrganizerScreen extends Screen {
@@ -26,7 +26,8 @@ public class ResourcePackOrganizerScreen extends Screen {
     private Folders.Folder current;
     /** What is waiting for a key press: a folder's keybind, or the open key. */
     private Folders.Folder bindingFolder;
-    private boolean bindingOpen;
+    private final Map<Button, Folders.Folder> keyButtons = new HashMap<>();
+    private final Map<Button, String> packButtons = new HashMap<>();
     private EditBox nameBox;
     private int folderPage;
     private int packPage;
@@ -40,6 +41,8 @@ public class ResourcePackOrganizerScreen extends Screen {
     @Override
     protected void init() {
         List<Folders.Folder> folders = Folders.all();
+        keyButtons.clear();
+        packButtons.clear();
         if (!folders.contains(current)) current = folders.isEmpty() ? null : folders.get(0);
 
         int total = Math.min(440, width - 16);
@@ -48,7 +51,7 @@ public class ResourcePackOrganizerScreen extends Screen {
         right = left + leftW + 8;
         rightW = total - leftW - 8;
 
-        int top = 42;
+        int top = 22;
         int rows = Math.max(1, (height - top - 84) / ROW);
         int navY = top + rows * ROW;
 
@@ -66,11 +69,12 @@ public class ResourcePackOrganizerScreen extends Screen {
             }).bounds(left + 4, top + (i - folderPage * rows) * ROW, leftW - 52, 20).build());
 
             String keyLabel = bindingFolder == f ? "> ? <" : Keys.name(f.key);
-            addRenderableWidget(Button.builder(Component.literal(fit(keyLabel, 36)), b -> {
+            Button keyButton = Button.builder(Component.literal(fit(keyLabel, 36)), b -> {
                 bindingFolder = f;
-                bindingOpen = false;
                 rebuildWidgets();
-            }).bounds(left + leftW - 46, top + (i - folderPage * rows) * ROW, 42, 20).build());
+            }).bounds(left + leftW - 46, top + (i - folderPage * rows) * ROW, 42, 20).build();
+            keyButtons.put(keyButton, f);
+            addRenderableWidget(keyButton);
         }
         if (folderPages > 1) {
             small("<", left + 4, navY, 20, () -> folderPage = Math.max(0, folderPage - 1));
@@ -102,12 +106,15 @@ public class ResourcePackOrganizerScreen extends Screen {
                 int pos = current.packs.indexOf(id);
                 String name = id.substring("file/".length());
                 if (!repo.getAvailableIds().contains(id)) name += " (missing)";
-                String label = (pos >= 0 ? "§a[x] " : "[ ] ") + name;
+                boolean icons = Settings.get().packIcons;
+                String label = (pos >= 0 ? "§a✔ " : "") + name;
                 Folders.Folder folder = current;
-                addRenderableWidget(Button.builder(Component.literal(fit(label, rightW - 62)), b -> {
+                Button packButton = Button.builder(Component.literal(fit(label, rightW - (icons ? 100 : 62))), b -> {
                     if (!folder.packs.remove(id)) folder.packs.add(id);
                     changed();
-                }).bounds(right + 4, y, rightW - 52, 20).build());
+                }).bounds(right + 4, y, rightW - 52, 20).build();
+                if (icons) packButtons.put(packButton, id);
+                addRenderableWidget(packButton);
                 if (pos >= 0) {
                     Button up = Button.builder(Component.literal("▲"), b -> {
                         Collections.swap(folder.packs, pos, pos - 1);
@@ -160,13 +167,9 @@ public class ResourcePackOrganizerScreen extends Screen {
 
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
                 .bounds(width / 2 - 122, height - 26, 120, 20).build());
-        String openName = bindingOpen ? "> ? <"
-                : ResourcePackOrganizerClient.openKey.getTranslatedKeyMessage().getString();
-        addRenderableWidget(Button.builder(Component.literal(fit("Open key: " + openName, 112)), b -> {
-            bindingOpen = true;
-            bindingFolder = null;
-            rebuildWidgets();
-        }).bounds(width / 2 + 2, height - 26, 120, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Settings"),
+                b -> minecraft.setScreen(new SettingsScreen(this)))
+                .bounds(width / 2 + 2, height - 26, 120, 20).build());
     }
 
     private static int pages(int size, int rows) {
@@ -201,17 +204,14 @@ public class ResourcePackOrganizerScreen extends Screen {
     }
 
     private void equip(Folders.Folder folder) {
-        minecraft.setScreen(null);
+        if (Settings.get().closeAfterEquip) minecraft.setScreen(null);
         Folders.equip(folder);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (bindingOpen || bindingFolder != null) {
-            // Escape removes the binding, like in the vanilla controls menu
-            boolean escape = event.key() == InputConstants.KEY_ESCAPE;
-            bind(escape ? InputConstants.UNKNOWN
-                    : InputConstants.Type.KEYSYM.getOrCreate(event.key()), escape ? 0 : event.key());
+        if (bindingFolder != null) {
+            bind(Keys.clears(event.key()) ? 0 : event.key());
             return true;
         }
         if (!nameBox.isFocused()) {
@@ -227,35 +227,35 @@ public class ResourcePackOrganizerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (bindingOpen || bindingFolder != null) {
-            int button = event.button();
-            if (button >= 2) { // middle and side buttons can be bound
-                bind(InputConstants.Type.MOUSE.getOrCreate(button), Keys.mouse(button));
-                return true;
+        if (bindingFolder != null) {
+            if (event.button() >= 2) { // middle and side buttons can be bound
+                bind(Keys.mouse(event.button()));
+            } else { // left or right click cancels
+                bindingFolder = null;
+                rebuildWidgets();
             }
-            bindingOpen = false; // left or right click cancels
-            bindingFolder = null;
-            rebuildWidgets();
             return true;
+        }
+        if (event.button() == 1) { // right click on a key button removes the key
+            for (Map.Entry<Button, Folders.Folder> entry : keyButtons.entrySet()) {
+                if (entry.getKey().isMouseOver(event.x(), event.y())) {
+                    entry.getValue().key = 0;
+                    changed();
+                    return true;
+                }
+            }
         }
         return super.mouseClicked(event, doubleClick);
     }
 
-    private void bind(InputConstants.Key key, int code) {
-        if (bindingOpen) {
-            ResourcePackOrganizerClient.openKey.setKey(key);
-            KeyMapping.resetMapping();
-            minecraft.options.save();
-        } else {
-            // One key can only belong to one folder
-            if (code != 0) {
-                for (Folders.Folder other : Folders.all()) {
-                    if (other.key == code) other.key = 0;
-                }
+    private void bind(int code) {
+        // One key can only belong to one folder
+        if (code != 0) {
+            for (Folders.Folder other : Folders.all()) {
+                if (other.key == code) other.key = 0;
             }
-            bindingFolder.key = code;
         }
-        bindingOpen = false;
+        bindingFolder.key = code;
         bindingFolder = null;
         changed();
     }
@@ -263,19 +263,18 @@ public class ResourcePackOrganizerScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.renderBackground(g, mouseX, mouseY, delta);
-        g.fill(left, 24, left + leftW, height - 30, 0xB0101018);
-        g.fill(right, 24, right + rightW, height - 30, 0xB0101018);
-        g.fill(left, 24, left + leftW, 25, 0xFF55FF55);
-        g.fill(right, 24, right + rightW, 25, 0xFF55FF55);
+        g.fill(left, 4, left + leftW, height - 30, 0xB0101018);
+        g.fill(right, 4, right + rightW, height - 30, 0xB0101018);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFFFF);
-        g.drawCenteredString(font, "Folders", left + leftW / 2, 30, 0xFFAAAAAA);
+        packButtons.forEach((button, id) -> PackIcons.draw(g, id, button.getX() + 2, button.getY() + 2, 16));
+        g.drawCenteredString(font, bindingFolder == null ? "Folders" : "Esc = no key",
+                left + leftW / 2, 10, 0xFFAAAAAA);
         g.drawCenteredString(font, current == null ? "Create a folder first" : fit("Packs in " + current.name, rightW - 8),
-                right + rightW / 2, 30, 0xFFAAAAAA);
+                right + rightW / 2, 10, 0xFFAAAAAA);
     }
 
     @Override

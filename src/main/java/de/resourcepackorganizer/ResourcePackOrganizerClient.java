@@ -32,7 +32,8 @@ public class ResourcePackOrganizerClient implements ClientModInitializer {
 
         // Own button in the top left of the title and pause menu
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof TitleScreen || screen instanceof PauseScreen) {
+            if (screen instanceof TitleScreen && Settings.get().titleButton
+                    || screen instanceof PauseScreen && Settings.get().pauseButton) {
                 Screens.getButtons(screen).add(Button.builder(Component.literal("ResourcePackOrganizer"),
                                 b -> client.setScreen(new ResourcePackOrganizerScreen(screen)))
                         .bounds(4, 4, 140, 20).build());

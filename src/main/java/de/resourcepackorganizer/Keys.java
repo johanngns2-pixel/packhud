@@ -15,8 +15,14 @@ public final class Keys {
         return -(button + 1);
     }
 
+    /** Keys that remove a binding instead of being bound. */
+    public static boolean clears(int key) {
+        return key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_BACKSPACE
+                || key == InputConstants.KEY_DELETE;
+    }
+
     public static String name(int code) {
-        if (code == 0) return "-";
+        if (code == 0) return "None";
         InputConstants.Key key = code > 0
                 ? InputConstants.Type.KEYSYM.getOrCreate(code)
                 : InputConstants.Type.MOUSE.getOrCreate(-code - 1);
