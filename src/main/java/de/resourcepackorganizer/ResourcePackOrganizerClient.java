@@ -14,15 +14,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 public class ResourcePackOrganizerClient implements ClientModInitializer {
+    static KeyMapping openKey;
+
     @Override
     public void onInitializeClient() {
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("resourcepackorganizer", "main"));
-        KeyMapping open = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        openKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.resourcepackorganizer.open", InputConstants.Type.KEYSYM, InputConstants.KEY_O, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (open.consumeClick()) {
+            Keys.tick(client);
+            while (openKey.consumeClick()) {
                 if (client.screen == null) client.setScreen(new ResourcePackOrganizerScreen(null));
             }
         });

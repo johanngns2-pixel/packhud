@@ -5,7 +5,9 @@ Sort your texture packs into folders and equip a whole folder at once, for examp
 ## Usage
 - Open it with **O** (rebindable), the **ResourcePackOrganizer** button in the title/pause menu, or through **Mod Menu**
 - Left: create and select folders. Right: tick packs and sort them with ▲▼ (top = highest priority)
-- **Equip** or keys **1-9** activate a folder
+- **Equip** or the folder's own key activates a folder
+- Keybinds: click the button next to a folder, then press a key, middle or side mouse button (Esc = unbind)
+- **Open key** at the bottom rebinds the key that opens the menu (also listed in the vanilla controls)
 - Saved in `config/resourcepackorganizer.json`
 
 Folders are virtual: the files in your `resourcepacks` folder are not moved.
