@@ -13,6 +13,18 @@ jobs:
         with:
           gradle-version: '9.2.1'
       - run: gradle build
+      - name: Inspect
+        run: |
+          gradle -q dependencies --configuration compileClasspath > /dev/null
+          P=net.minecraft.client.gui.screens.packs
+          for jar in $(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*' ! -name '*sources*'); do
+            if unzip -l $jar | grep -q 'screens/packs/PackSelectionScreen.class'; then J=$jar; break; fi
+          done
+          C=$(unzip -Z1 $J | grep -E 'gui/screens/packs/(PackSelectionScreen|TransferableSelectionList|PackSelectionModel)[^/]*\.class' | sed 's/\.class$//;s#/#.#g')
+          javap -p -cp $J $C
+          javap -p -c -cp $J $P.PackSelectionScreen | grep -E '^  [a-zA-Z].*\(|invoke|getfield|putfield'
+          javap -p -c -cp $J $P.TransferableSelectionList | grep -E '^  [a-zA-Z].*\(|invoke'
+          javap -p -cp $J net.minecraft.client.gui.components.ObjectSelectionList 'net.minecraft.client.gui.components.ObjectSelectionList$Entry' net.minecraft.client.gui.components.AbstractSelectionList 'net.minecraft.client.gui.components.AbstractSelectionList$Entry'
       - uses: actions/upload-artifact@v4
         with:
           name: resourcepack-organizer-jar
