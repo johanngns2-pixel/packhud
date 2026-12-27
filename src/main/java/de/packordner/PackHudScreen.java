@@ -1,0 +1,207 @@
+package de.packordner;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackRepository;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/** Eigenes GUI: links die Ordner, rechts die Packs des gewaehlten Ordners. */
+public class PackHudScreen extends Screen {
+    private static final int ROW = 22;
+
+    private final Screen parent;
+    private Folders.Folder current;
+    private EditBox nameBox;
+    private int folderPage;
+    private int packPage;
+    private int left, leftW, right, rightW;
+
+    public PackHudScreen(Screen parent) {
+        super(Component.literal("Pack Ordner"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        List<Folders.Folder> folders = Folders.all();
+        if (!folders.contains(current)) current = folders.isEmpty() ? null : folders.get(0);
+
+        int total = Math.min(440, width - 16);
+        left = (width - total) / 2;
+        leftW = total * 38 / 100;
+        right = left + leftW + 8;
+        rightW = total - leftW - 8;
+
+        int top = 42;
+        int rows = Math.max(1, (height - top - 84) / ROW);
+        int navY = top + rows * ROW;
+
+        // Linke Spalte: Ordner
+        int folderPages = pages(folders.size(), rows);
+        folderPage = Math.min(folderPage, folderPages - 1);
+        for (int i = folderPage * rows; i < Math.min(folders.size(), (folderPage + 1) * rows); i++) {
+            Folders.Folder f = folders.get(i);
+            String label = (i < 9 ? (i + 1) + ". " : "") + f.name + " (" + f.packs.size() + ")";
+            if (f == current) label = "§e> " + label;
+            addRenderableWidget(Button.builder(Component.literal(fit(label, leftW - 16)), b -> {
+                current = f;
+                packPage = 0;
+                rebuildWidgets();
+            }).bounds(left + 4, top + (i - folderPage * rows) * ROW, leftW - 8, 20).build());
+        }
+        if (folderPages > 1) {
+            small("<", left + 4, navY, 20, () -> folderPage = Math.max(0, folderPage - 1));
+            small(">", left + leftW - 24, navY, 20, () -> folderPage = Math.min(folderPages - 1, folderPage + 1));
+        }
+
+        // Rechte Spalte: Packs
+        if (current != null) {
+            PackRepository repo = minecraft.getResourcePackRepository();
+            repo.reload();
+
+            // Erst die Packs im Ordner (nach Prioritaet), danach alle anderen
+            List<String> ids = new ArrayList<>(current.packs);
+            for (Pack p : repo.getAvailablePacks()) {
+                if (p.getId().startsWith("file/") && !ids.contains(p.getId())) ids.add(p.getId());
+            }
+
+            int packPages = pages(ids.size(), rows);
+            packPage = Math.min(packPage, packPages - 1);
+            int y = top;
+            for (String id : ids.subList(packPage * rows, Math.min(ids.size(), (packPage + 1) * rows))) {
+                int pos = current.packs.indexOf(id);
+                String name = id.substring("file/".length());
+                if (!repo.getAvailableIds().contains(id)) name += " (fehlt)";
+                String label = (pos >= 0 ? "§a[x] " : "[ ] ") + name;
+                Folders.Folder folder = current;
+                addRenderableWidget(Button.builder(Component.literal(fit(label, rightW - 62)), b -> {
+                    if (!folder.packs.remove(id)) folder.packs.add(id);
+                    changed();
+                }).bounds(right + 4, y, rightW - 52, 20).build());
+                if (pos >= 0) {
+                    Button up = Button.builder(Component.literal("▲"), b -> {
+                        Collections.swap(folder.packs, pos, pos - 1);
+                        changed();
+                    }).bounds(right + rightW - 46, y, 20, 20).build();
+                    Button down = Button.builder(Component.literal("▼"), b -> {
+                        Collections.swap(folder.packs, pos, pos + 1);
+                        changed();
+                    }).bounds(right + rightW - 24, y, 20, 20).build();
+                    up.active = pos > 0;
+                    down.active = pos < folder.packs.size() - 1;
+                    addRenderableWidget(up);
+                    addRenderableWidget(down);
+                }
+                y += ROW;
+            }
+            if (packPages > 1) {
+                small("<", right + 4, navY, 20, () -> packPage = Math.max(0, packPage - 1));
+                small(">", right + rightW - 24, navY, 20, () -> packPage = Math.min(packPages - 1, packPage + 1));
+            }
+        }
+
+        // Unten: neuer Ordner, loeschen, ausruesten
+        int y1 = height - 52;
+        nameBox = new EditBox(font, left + 4, y1, leftW - 34, 20, Component.literal("Ordnername"));
+        nameBox.setHint(Component.literal("z.B. Cart"));
+        addRenderableWidget(nameBox);
+        addRenderableWidget(Button.builder(Component.literal("+"), b -> {
+            String name = nameBox.getValue().trim();
+            if (name.isEmpty()) return;
+            current = new Folders.Folder(name);
+            folders.add(current);
+            packPage = 0;
+            changed();
+        }).bounds(left + leftW - 26, y1, 22, 20).build());
+
+        Button equip = Button.builder(Component.literal("§aAusrüsten"), b -> equip(current))
+                .bounds(right + 4, y1, rightW - 76, 20).build();
+        Button delete = Button.builder(Component.literal("§cLöschen"), b -> confirmDelete())
+                .bounds(right + rightW - 68, y1, 64, 20).build();
+        equip.active = current != null;
+        delete.active = current != null;
+        addRenderableWidget(equip);
+        addRenderableWidget(delete);
+
+        addRenderableWidget(Button.builder(Component.literal("Fertig"), b -> onClose())
+                .bounds(width / 2 - 75, height - 26, 150, 20).build());
+    }
+
+    private static int pages(int size, int rows) {
+        return Math.max(1, (size + rows - 1) / rows);
+    }
+
+    private String fit(String text, int max) {
+        return font.width(text) <= max ? text : font.plainSubstrByWidth(text, max - 8) + "...";
+    }
+
+    private void small(String text, int x, int y, int w, Runnable action) {
+        addRenderableWidget(Button.builder(Component.literal(text), b -> {
+            action.run();
+            rebuildWidgets();
+        }).bounds(x, y, w, 20).build());
+    }
+
+    private void changed() {
+        Folders.save();
+        rebuildWidgets();
+    }
+
+    private void confirmDelete() {
+        Folders.Folder folder = current;
+        minecraft.setScreen(new ConfirmScreen(yes -> {
+            if (yes) {
+                Folders.all().remove(folder);
+                Folders.save();
+            }
+            minecraft.setScreen(this);
+        }, Component.literal("Ordner löschen?"), Component.literal(folder.name)));
+    }
+
+    private void equip(Folders.Folder folder) {
+        minecraft.setScreen(null);
+        Folders.equip(folder);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        int index = event.key() - 49; // GLFW: Taste "1" = 49
+        if (!nameBox.isFocused() && index >= 0 && index < 9 && index < Folders.all().size()) {
+            equip(Folders.all().get(index));
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        super.renderBackground(g, mouseX, mouseY, delta);
+        g.fill(left, 24, left + leftW, height - 30, 0xB0101018);
+        g.fill(right, 24, right + rightW, height - 30, 0xB0101018);
+        g.fill(left, 24, left + leftW, 25, 0xFF55FF55);
+        g.fill(right, 24, right + rightW, 25, 0xFF55FF55);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        super.render(g, mouseX, mouseY, delta);
+        g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFFFF);
+        g.drawCenteredString(font, "Ordner", left + leftW / 2, 30, 0xFFAAAAAA);
+        g.drawCenteredString(font, current == null ? "Erst einen Ordner anlegen" : fit("Packs in " + current.name, rightW - 8),
+                right + rightW / 2, 30, 0xFFAAAAAA);
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.setScreen(parent);
+    }
+}

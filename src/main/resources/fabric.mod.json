@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "packordner",
+  "version": "1.0.0",
+  "name": "Pack Ordner",
+  "description": "Texturepacks in Ordner sortieren und einen ganzen Ordner mit einem Klick ausrüsten.",
+  "environment": "client",
+  "entrypoints": { "client": ["de.packordner.PackOrdnerClient"] },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
