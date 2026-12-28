@@ -2,6 +2,7 @@ package de.resourcepackorganizer;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.packs.TransferableSelectionList;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -30,13 +31,24 @@ public class FolderEntry extends TransferableSelectionList.Entry {
         }
         var font = Minecraft.getInstance().font;
         g.drawString(font, font.plainSubstrByWidth(folder.name, getContentWidth() - 40), x + 36, y + 2, 0xFF55FF55);
-        g.drawString(font, "Folder, " + folder.packs.size() + " packs", x + 36, y + 13, 0xFFAAAAAA);
-        g.drawString(font, "Click to equip", x + 36, y + 23, 0xFF808080);
+        g.drawString(font, (folder.sortOnly ? "Sort folder, " : "Folder, ") + folder.packs.size() + " packs", x + 36, y + 13, 0xFFAAAAAA);
+        String hint = !folder.sortOnly ? "Click to equip" : PackMenu.OPEN.contains(folder.name) ? "Click to close" : "Click to open";
+        g.drawString(font, hint, x + 36, y + 23, 0xFF808080);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        PackMenu.equip(screen, folder);
+        if (folder.sortOnly) {
+            PackMenu.toggle(screen, folder);
+            return true;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new ConfirmScreen(yes -> {
+            if (yes) PackMenu.equip(screen, folder);
+            else mc.setScreen(screen);
+        }, Component.literal("Equip folder \"" + folder.name + "\"?"),
+                Component.literal("This replaces your current packs with the " + folder.packs.size() + " packs in this folder."),
+                Component.literal("Equip"), Component.literal("Cancel")));
         return true;
     }
 

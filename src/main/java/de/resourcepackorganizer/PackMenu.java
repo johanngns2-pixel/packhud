@@ -6,10 +6,20 @@ import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.server.packs.repository.Pack;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Equips a folder from inside the vanilla resource pack menu. */
 public final class PackMenu {
+    /** Names of the sort folders currently opened in the pack menu. */
+    public static final Set<String> OPEN = new HashSet<>();
+
+    public static void toggle(PackSelectionScreen screen, Folders.Folder folder) {
+        if (!OPEN.remove(folder.name)) OPEN.add(folder.name);
+        ((PackSelectionScreenAccessor) screen).rpo$populateLists(null);
+    }
+
     public static void equip(PackSelectionScreen screen, Folders.Folder folder) {
         PackSelectionModelAccessor model = (PackSelectionModelAccessor) ((PackSelectionScreenAccessor) screen).rpo$model();
         List<Pack> selected = model.rpo$selected();

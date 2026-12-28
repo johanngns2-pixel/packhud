@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Own GUI: folders on the left, packs of the selected folder on the right. */
@@ -29,6 +30,9 @@ public class ResourcePackOrganizerScreen extends Screen {
     private final Map<Button, Folders.Folder> keyButtons = new HashMap<>();
     private final Map<Button, String> packButtons = new HashMap<>();
     private EditBox nameBox;
+    private EditBox searchBox;
+    private String query = "";
+    private boolean reloadPacks = true;
     private int folderPage;
     private int packPage;
     private int left, leftW, right, rightW;
@@ -73,8 +77,10 @@ public class ResourcePackOrganizerScreen extends Screen {
                 bindingFolder = f;
                 rebuildWidgets();
             }).bounds(left + leftW - 46, top + (i - folderPage * rows) * ROW, 42, 20).build();
-            keyButtons.put(keyButton, f);
-            addRenderableWidget(keyButton);
+            if (!f.sortOnly) {
+                keyButtons.put(keyButton, f);
+                addRenderableWidget(keyButton);
+            }
         }
         if (folderPages > 1) {
             small("<", left + 4, navY, 20, () -> folderPage = Math.max(0, folderPage - 1));
@@ -84,7 +90,10 @@ public class ResourcePackOrganizerScreen extends Screen {
         // Right column: packs
         if (current != null) {
             PackRepository repo = minecraft.getResourcePackRepository();
-            repo.reload();
+            if (reloadPacks) { // not on every typed letter
+                repo.reload();
+                reloadPacks = false;
+            }
 
             // Packs in the folder first (by priority), then all others
             List<String> ids = new ArrayList<>(current.packs);
@@ -96,13 +105,38 @@ public class ResourcePackOrganizerScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("Open folder"),
                     b -> Util.getPlatform().openPath(minecraft.getResourcePackDirectory()))
                     .bounds(right + 28, navY, (rightW - 56) / 2 - 2, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> rebuildWidgets())
+            addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> {
+                        reloadPacks = true;
+                        rebuildWidgets();
+                    })
                     .bounds(right + 28 + (rightW - 56) / 2 + 2, navY, (rightW - 56) / 2 - 2, 20).build());
 
-            int packPages = pages(ids.size(), rows);
+            if (!query.isEmpty()) {
+                String needle = query.toLowerCase(Locale.ROOT);
+                ids.removeIf(id -> !id.substring("file/".length()).toLowerCase(Locale.ROOT).contains(needle));
+            }
+
+            int packTop = top + 24;
+            int packRows = Math.max(1, (height - packTop - 84) / ROW);
+            if (searchBox == null) {
+                searchBox = new EditBox(font, 0, 0, 100, 20, Component.literal("Search"));
+                searchBox.setHint(Component.literal("Search packs..."));
+                searchBox.setResponder(text -> {
+                    query = text;
+                    packPage = 0;
+                    rebuildWidgets();
+                    setFocused(searchBox);
+                });
+            }
+            searchBox.setX(right + 4);
+            searchBox.setY(top);
+            searchBox.setWidth(rightW - 8);
+            addRenderableWidget(searchBox);
+
+            int packPages = pages(ids.size(), packRows);
             packPage = Math.min(packPage, packPages - 1);
-            int y = top;
-            for (String id : ids.subList(packPage * rows, Math.min(ids.size(), (packPage + 1) * rows))) {
+            int y = packTop;
+            for (String id : ids.subList(packPage * packRows, Math.min(ids.size(), (packPage + 1) * packRows))) {
                 int pos = current.packs.indexOf(id);
                 String name = id.substring("file/".length());
                 if (!repo.getAvailableIds().contains(id)) name += " (missing)";
@@ -157,10 +191,16 @@ public class ResourcePackOrganizerScreen extends Screen {
         }).bounds(left + leftW - 26, y1, 22, 20).build());
 
         Button equip = Button.builder(Component.literal("§aEquip"), b -> equip(current))
-                .bounds(right + 4, y1, rightW - 76, 20).build();
+                .bounds(right + 4, y1, rightW - 148, 20).build();
         Button delete = Button.builder(Component.literal("§cDelete"), b -> confirmDelete())
                 .bounds(right + rightW - 68, y1, 64, 20).build();
-        equip.active = current != null;
+        equip.active = current != null && !current.sortOnly;
+        Button type = Button.builder(Component.literal(current != null && current.sortOnly ? "Sort only" : "Equip set"), b -> {
+            current.sortOnly = !current.sortOnly;
+            changed();
+        }).bounds(right + rightW - 140, y1, 68, 20).build();
+        type.active = current != null;
+        addRenderableWidget(type);
         delete.active = current != null;
         addRenderableWidget(equip);
         addRenderableWidget(delete);
@@ -214,9 +254,9 @@ public class ResourcePackOrganizerScreen extends Screen {
             bind(Keys.clears(event.key()) ? 0 : event.key());
             return true;
         }
-        if (!nameBox.isFocused()) {
+        if (!nameBox.isFocused() && (searchBox == null || !searchBox.isFocused())) {
             for (Folders.Folder folder : Folders.all()) {
-                if (folder.key > 0 && folder.key == event.key()) {
+                if (!folder.sortOnly && folder.key > 0 && folder.key == event.key()) {
                     equip(folder);
                     return true;
                 }

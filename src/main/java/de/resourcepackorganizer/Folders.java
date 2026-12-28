@@ -19,6 +19,8 @@ public final class Folders {
         public String name;
         /** Keybind for equipping this folder, see Keys. */
         public int key;
+        /** true = only groups packs, cannot be equipped. */
+        public boolean sortOnly;
         /** Top pack = highest priority, like in the vanilla menu. */
         public List<String> packs = new ArrayList<>();
         public Folder(String name) { this.name = name; }

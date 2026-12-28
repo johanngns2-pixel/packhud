@@ -37,7 +37,7 @@ public final class Keys {
     /** Equips a folder when its key is newly pressed while no screen is open. */
     public static void tick(Minecraft mc) {
         for (Folders.Folder folder : Folders.all()) {
-            if (folder.key == 0) continue;
+            if (folder.key == 0 || folder.sortOnly) continue;
             if (!isDown(mc, folder.key)) {
                 down.remove(folder.key);
             } else if (down.add(folder.key) && mc.screen == null) {
